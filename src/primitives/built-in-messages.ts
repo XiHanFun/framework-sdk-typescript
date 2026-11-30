@@ -42,6 +42,7 @@ export const builtInTemplates: Readonly<Record<string, string>> = Object.freeze(
   'primitives.manifest.isolation_not_allowed':
     "Manifest '{id}' is not a plugin and must not declare 'isolation' or 'permissions'.",
   'primitives.manifest.isolation_required': "Plugin manifest '{id}' must declare 'isolation'.",
+  'primitives.manifest.node_roles_not_allowed': "Plugin manifest '{id}' must not declare 'nodeRoles'.",
 });
 
 /**

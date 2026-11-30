@@ -17,6 +17,7 @@ import {
   effectiveRole,
   idDomain,
   isBindingRequired,
+  isNodeRoleName,
   isRequirementSatisfiedBy,
   type Manifest,
   ManifestErrorCode,
@@ -26,6 +27,7 @@ import {
   ManifestRole,
   manifestSchemaUri,
   maxInterfaceVersion,
+  maxNodeRoleNameLength,
   PluginIsolation,
   parseCapabilityDeclaration,
   parseCapabilityRequirement,
@@ -275,6 +277,81 @@ test('贡献的操作按操作 ID 文法校验', () => {
   ]) {
     invalidAt(template(operation), '$.contributes.operations[0]');
   }
+});
+
+test('节点角色：读取核对文法与重复，插件不得声明，空时不写出（ADR-0370）', () => {
+  const template = (kind: string, roles: string) =>
+    `{"id":"xihan.a.b","version":"1.0.0","primitives":"1","stability":"stable",${kind},"nodeRoles":${roles}}`;
+  const capability = '"kind":"capability"';
+  assert.deepEqual(
+    [...(read(template(capability, '["http","worker","back-office2"]')).nodeRoles ?? [])],
+    ['http', 'worker', 'back-office2'],
+  );
+  assert.ok(isNodeRoleName('a'.repeat(maxNodeRoleNameLength)));
+  for (const name of ['', 'Worker', '2nd', '-x', 'back_office', 'worker\n', 'a'.repeat(maxNodeRoleNameLength + 1)]) {
+    assert.ok(!isNodeRoleName(name), JSON.stringify(name));
+    invalidAt(template(capability, JSON.stringify([name])), '$.nodeRoles[0]');
+  }
+  // 项先核对自己，再看是否与前面的重复
+  invalidAt(template(capability, '["http","Http","http"]'), '$.nodeRoles[1]');
+  invalidAt(template(capability, '["http","worker","http"]'), '$.nodeRoles[2]');
+  invalidAt(template(capability, '[]'), '$.nodeRoles');
+  // 没有声明时读出的清单也没有这个成员
+  const plain = read('{"id":"xihan.a.b","version":"1.0.0","primitives":"1","stability":"stable","kind":"capability"}');
+  assert.ok(!Object.hasOwn(plain, 'nodeRoles'));
+
+  const plugin = '"kind":"plugin","isolation":"out-of-process"';
+  const error = rejection(template(plugin, '["worker"]'));
+  assert.equal(error.messageKey, ManifestMessageKey.NodeRolesNotAllowed);
+  assert.deepEqual(error.details, { id: 'xihan.a.b' });
+  assert.equal(error.message, "Plugin manifest 'xihan.a.b' must not declare 'nodeRoles'.");
+  // 跨字段约束的最后一步：先报重复的绑定
+  const bindings = '"bindings":[{"name":"db","type":"queue"},{"name":"db","type":"queue"}]';
+  assert.equal(
+    rejection(template(`${plugin},${bindings}`, '["worker"]')).messageKey,
+    ManifestMessageKey.DuplicateBindings,
+  );
+
+  const built: Manifest = {
+    id: 'xihan.a.b',
+    version: '1.0.0',
+    primitives: 1,
+    stability: Stability.Stable,
+    kind: ManifestKind.Plugin,
+    isolation: PluginIsolation.OutOfProcess,
+    nodeRoles: [],
+  };
+  // 空数组不算声明：插件照样合法，写出时不写
+  assert.ok(validateManifest(built).ok);
+  assert.ok(!writeManifest(built).includes('nodeRoles'));
+  const declared = validateManifest({ ...built, nodeRoles: ['worker'] });
+  assert.ok(!declared.ok);
+  assert.equal(declared.error.code, ErrorCode.InvalidArgument, 'Validate keeps the primitives code');
+  assert.equal(declared.error.messageKey, ManifestMessageKey.NodeRolesNotAllowed);
+  // 写出排在 activation 之后，读得回同样的角色
+  const provider: Manifest = {
+    id: 'xihan.a.b',
+    version: '1.0.0',
+    primitives: 1,
+    stability: Stability.Stable,
+    kind: ManifestKind.Provider,
+    nodeRoles: ['worker'],
+  };
+  const written = writeManifest(provider);
+  assert.ok(
+    written.includes('"activation": [\n    "onStartup"\n  ],\n  "nodeRoles": [\n    "worker"\n  ],\n  "permissions"'),
+  );
+  assert.deepEqual([...(read(written).nodeRoles ?? [])], ['worker']);
+  assert.throws(() => writeManifest({ ...provider, nodeRoles: 'worker' } as never), {
+    message: "The manifest member at '$.nodeRoles' has the wrong type.",
+  });
+  assert.throws(
+    () => writeManifest({ ...provider, nodeRoles: ['worker', 'worker'] }),
+    (thrown: unknown) =>
+      thrown instanceof FrameworkError &&
+      thrown.messageKey === ManifestMessageKey.Invalid &&
+      thrown.details?.reason === '$.nodeRoles[1]',
+  );
 });
 
 test('按 Schema 逐项核对：位置是第一处问题的路径', () => {

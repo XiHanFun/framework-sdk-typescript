@@ -24,6 +24,7 @@
 
 ### 变更
 
+- **新增** 清单可选成员 `Manifest.nodeRoles` 与 `isNodeRoleName`、`maxNodeRoleNameLength`：读取核对角色名文法与重复，写出排在 `activation` 之后、空时不写，插件清单声明它即 `primitives.manifest.node_roles_not_allowed`（ADR-0370）
 - **新增** `PluginBinding.properties`：`Configure` 下发的绑定属性交给配置回调（ADR-0285）
 - **新增** `Envelope.dataSchema` 与 `DeliveredEnvelope.dataSchema`：发布与投递原样带上 CloudEvents `dataschema`（ADR-0305）
 - **新增** `PluginOptions.signal`、`PluginHookOptions` 与 `InvocationContext.withSignal`：调用方能停掉同进程里的插件，钩子与派生上下文接到取消信号

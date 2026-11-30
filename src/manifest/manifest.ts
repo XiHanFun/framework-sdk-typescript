@@ -64,7 +64,29 @@ export const ManifestMessageKey = Object.freeze({
   DuplicateRequires: 'primitives.manifest.duplicate_requires',
   /** `bindings` 的名字重复，参数 `id` */
   DuplicateBindings: 'primitives.manifest.duplicate_bindings',
+  /** 插件声明了 `nodeRoles`，参数 `id`（ADR-0370） */
+  NodeRolesNotAllowed: 'primitives.manifest.node_roles_not_allowed',
 } as const);
+
+/**
+ * 节点角色名的最大长度（RFC-0002「节点角色」，与 .NET 的 `NodeRoleName.MaxLength` 相同）
+ */
+export const maxNodeRoleNameLength = 64;
+
+/** 节点角色名的文法 */
+const nodeRoleNamePattern = /^[a-z][a-z0-9-]*$/;
+
+/**
+ * 判断是否是合文法的节点角色名
+ *
+ * @remarks
+ * 小写字母开头，其余是小写字母、数字与连字符，不超过 {@link maxNodeRoleNameLength} 个字符（RFC-0002「节点角色」，ADR-0370）；
+ * 清单 `nodeRoles` 的项与节点配置 `XiHan:Hosting:Roles` 是同一文法，与 .NET 的 `NodeRoleName.IsValid` 相同
+ */
+export function isNodeRoleName(name: string): boolean {
+  // 先看长度：超长的输入不必交给正则
+  return name.length <= maxNodeRoleNameLength && nodeRoleNamePattern.test(name);
+}
 
 /**
  * 清单种类
@@ -202,6 +224,14 @@ export interface Manifest {
   readonly contributes?: Contributions;
   /** 激活事件；缺省为 `onStartup`，写了就至少一项 */
   readonly activation?: readonly string[];
+  /**
+   * 特性需要的节点角色：没有或为空表示不限，在每个节点上启动（RFC-0002「节点角色」，ADR-0370）
+   *
+   * @remarks
+   * 写了就只在本节点角色与它相交的节点上启动，由宿主判定。清单里写了就至少一项，每一项合 {@link isNodeRoleName}、不重复；
+   * 插件清单不得声明（{@link validateManifest}）。没有时读出的清单也没有这个成员，空数组写出时不写
+   */
+  readonly nodeRoles?: readonly string[];
   /** 插件所需权限，宿主配置授予；非插件不得声明 */
   readonly permissions?: readonly string[];
   /** 入口 */
@@ -249,8 +279,8 @@ export function readManifest(json: string | Uint8Array): Result<Manifest> {
  *
  * @remarks
  * 排版是规范的一部分，各语言逐字相同：两个空格缩进，换行只用 LF，末尾不换行，成员名与值之间是 `: `；空数组写 `[]`，
- * 非空数组每项一行；成员按 Schema 的顺序，没有值的可选成员（`package`、`isolation`、`config`、`config.schema`、`entry`）不写，
- * 其余总写（`role` 缺省写 `provider`，`activation` 缺省写 `["onStartup"]`，`optional` 缺省写 `false`，`required` 缺省写 `true`）；
+ * 非空数组每项一行；成员按 Schema 的顺序，没有值的可选成员（`package`、`isolation`、`config`、`config.schema`、`nodeRoles`、`entry`）
+ * 不写（`nodeRoles` 为空数组时同样不写，ADR-0370），其余总写（`role` 缺省写 `provider`，`activation` 缺省写 `["onStartup"]`，`optional` 缺省写 `false`，`required` 缺省写 `true`）；
  * `$schema` 总写 {@link manifestSchemaUri}；字符串只转义必须转义的字符（{@link quoteJsonString}）。
  * 写出之后按 {@link readManifest} 再读一遍核对，不写出读不回来的清单
  *
@@ -272,7 +302,8 @@ export function writeManifest(manifest: Manifest): string {
  * @remarks
  * 按这个顺序报第一处：插件没有 `isolation`（`primitives.manifest.isolation_required`）；非插件写了 `isolation` 或 `permissions`
  * （`isolation_not_allowed`）；`provides` 的能力 ID 重复（`duplicate_provides`）；`requires` 的能力 ID 重复（`duplicate_requires`）；
- * `bindings` 的名字重复（`duplicate_bindings`）。错误码是 `PRIMITIVES_VALIDATION_001`，参数只有 `id`（清单 ID）；
+ * `bindings` 的名字重复（`duplicate_bindings`）；插件声明了 `nodeRoles`（`node_roles_not_allowed`，ADR-0370，空数组不算声明）。
+ * 错误码是 `PRIMITIVES_VALIDATION_001`，参数只有 `id`（清单 ID）；
  * {@link readManifest} 把码换成 `KERNEL_CAPABILITY_006`。单个成员的格式由读取时的形状核对负责，这里不查
  */
 export function validateManifest(manifest: Manifest): Result<void> {
@@ -288,6 +319,9 @@ export function validateManifest(manifest: Manifest): Result<void> {
     key = ManifestMessageKey.DuplicateRequires;
   } else if (hasDuplicates((manifest.bindings ?? []).map((binding) => binding.name))) {
     key = ManifestMessageKey.DuplicateBindings;
+  } else if (plugin && (manifest.nodeRoles?.length ?? 0) > 0) {
+    // 插件在哪个节点上加载由插件宿主的配置决定（RFC-0002「节点角色」第 7 条）；排在已有约束之后，以前的清单报出的错误不变
+    key = ManifestMessageKey.NodeRolesNotAllowed;
   }
   return key === undefined
     ? Result.success()
@@ -460,6 +494,8 @@ const rootShape: ObjectShape = shape(
       [],
     ),
     activation: list(matches(activationPattern), { nonEmpty: true }),
+    // 写了就至少一项、不重复（缺省才是不限），重复报第二次出现的位置（RFC-0002「节点角色」，ADR-0370）
+    nodeRoles: list(text(isNodeRoleName), { nonEmpty: true, unique: true }),
     permissions: list(matches(permissionPattern)),
     entry: anyText,
   },
@@ -571,6 +607,10 @@ function convert(root: JsonMembers): Manifest {
   contributions.health = texts(contributes, 'health');
   manifest.contributes = contributions;
   manifest.activation = root.has('activation') ? texts(root, 'activation') : [...startupOnly];
+  // 可选成员：没有时不补，写出时同样不写
+  if (root.has('nodeRoles')) {
+    manifest.nodeRoles = texts(root, 'nodeRoles');
+  }
   manifest.permissions = texts(root, 'permissions');
   optional(manifest, 'entry', textOf(root, 'entry'));
   return manifest as unknown as Manifest;
@@ -719,6 +759,11 @@ function write(manifest: Manifest): string {
   writer.member('health').strings(textsField(contributes.health, '$.contributes.health'));
   writer.endObject();
   writer.member('activation').strings(textsField(manifest.activation ?? startupOnly, '$.activation'));
+  // 读取不收空数组：没有声明与空数组都不写，没有它的清单写出的文本不变（ADR-0370）
+  const nodeRoles = textsField(manifest.nodeRoles, '$.nodeRoles');
+  if (nodeRoles.length > 0) {
+    writer.member('nodeRoles').strings(nodeRoles);
+  }
   writer.member('permissions').strings(textsField(manifest.permissions, '$.permissions'));
   if (manifest.entry !== undefined) {
     writer.member('entry').string(textField(manifest.entry, '$.entry'));
