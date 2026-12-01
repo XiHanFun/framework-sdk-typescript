@@ -8,7 +8,7 @@ description: 为 TypeScript SDK 准备版本、修改 package.json 的 version�
 ## 事实
 
 - 版本真源是 `package.json` 的 `version`；`src/primitives/framework.ts` 的 `sdkVersion`（插件握手时上报的 SDK 版本）必须与它相同。npm 包名是不带作用域的 `xihan-framework`，单包、子路径导出。
-- npm 上的首个版本已手动发布并配好可信发布者，之后的版本由工作流发布。目前只有预发布版，README 与文档页写着「目前只有预发布版」，首个正式版发布后改掉。标签写成 `v<版本>`（如 `v0.1.0`、`v0.1.0-rc.1`，与其他 SDK 相同），推送 `v*` 标签由 `.github/workflows/release.yml` 发布。
+- npm 上的首个版本已手动发布并配好可信发布者，之后的版本由工作流发布。首个正式版 `v1.0.0` 已发布，README 与文档页不再写「目前只有预发布版」。标签写成 `v<版本>`（如 `v0.1.0`、`v0.1.0-rc.1`，与其他 SDK 相同），推送 `v*` 标签由 `.github/workflows/release.yml` 发布。
 - 包内容：`files` 只含 `dist`（去掉 `dist/.tsbuildinfo`），`dist` 由 `pnpm build` 生成；没有 `prepack` 或 `prepublishOnly` 钩子，发布前必须先构建。
 - 规范标签（RFC-0024「实现钉规范」）：发预发布或正式版时 `spec/` 子模块必须正好在规范标签上；正式版只能钉规范的正式版标签 `vX.Y.Z`，预发布可以钉 `vX.Y.Z-rc.N`。规范还没有对应的标签时，先由用户在 framework-spec 打（同一提交另有 `conformance/vX.Y.Z`）。
 - 成熟度（RFC-0024「成熟度」）：有钉在规范标签上的发布版之前是 Experimental；Stable 另要求认领的 `stable` 档没有缺口、钉的是规范正式版标签。

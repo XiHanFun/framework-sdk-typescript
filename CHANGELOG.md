@@ -2,7 +2,7 @@
 
 本页记录 npm 包 `xihan-framework` 各版本中使用者可感知的变更，每条标注 **新增 / 修复 / 优化 / 调整 / 移除** 类别；仓库自身的 CI、测试与构建脚本不列入。版本号见 `package.json`，详细说明见文档站 [TypeScript SDK](https://framework.docs.xihanfun.com/sdks/typescript) 的「破坏性改动与迁移」。
 
-## 未发布
+## v1.0.0（2026-12-01）
 
 ### 升级须知
 
@@ -24,6 +24,7 @@
 
 ### 变更
 
+- **调整** 首个正式版，钉规范 `v1.0.0`，成熟度由 Experimental 改为 Stable（RFC-0024）
 - **新增** 清单可选成员 `Manifest.nodeRoles` 与 `isNodeRoleName`、`maxNodeRoleNameLength`：读取核对角色名文法与重复，写出排在 `activation` 之后、空时不写，插件清单声明它即 `primitives.manifest.node_roles_not_allowed`（ADR-0370）
 - **新增** `PluginBinding.properties`：`Configure` 下发的绑定属性交给配置回调（ADR-0285）
 - **新增** `Envelope.dataSchema` 与 `DeliveredEnvelope.dataSchema`：发布与投递原样带上 CloudEvents `dataschema`（ADR-0305）
@@ -42,7 +43,6 @@
 - **调整** 插件写给宿主的错误文案（含内部错误的）里每个孤立的代理项写成一个 U+FFFD，由 SDK 显式替换、不取决于 protobuf 库的缺省（ADR-0339）
 - **调整** 发布的包不再带 `.js.map` / `.d.ts.map`，`sideEffects` 改为列出 `plugin/messages`
 - **调整** `examples/echo` 的 `events.list` 回显处理器拿到的信封（`envelopes`），黑盒运行器的用例 `event-envelope` 通过（ADR-0327）
-- **调整** 规范指针升到规范 `v1.0.0`
 
 ## v0.2.0-rc.1（2026-11-21）
 

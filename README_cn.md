@@ -43,7 +43,7 @@
 pnpm add xihan-framework
 ```
 
-写插件时另装可选的 peer 依赖：`pnpm add @grpc/grpc-js @bufbuild/protobuf`。目前只有预发布版，正式版之前公开 API 还可能调整；版本列表见 [Releases](https://github.com/XiHanFun/framework-sdk-typescript/releases)。
+写插件时另装可选的 peer 依赖：`pnpm add @grpc/grpc-js @bufbuild/protobuf`。版本列表见 [Releases](https://github.com/XiHanFun/framework-sdk-typescript/releases)。
 
 ## 快速开始
 
@@ -104,7 +104,7 @@ const wire = Result.write(typed);
 
 ## 状态
 
-成熟度是 Experimental：已有钉在规范 rc 标签上的预发布版，到 Stable 还要钉在规范正式版标签上的发布版。认领的一致性档：`core` 与 `plugin`（RFC-0024）；缺口：无；钉的规范版本：`spec/` 子模块指向的提交。流式操作、Wasm 载体与远程 Provider 的插件侧尚未提供。细节见[文档页](https://framework.docs.xihanfun.com/sdks/typescript)。
+成熟度是 Stable：发布版钉在规范正式版标签上。认领的一致性档：`core` 与 `plugin`（RFC-0024）；缺口：无；钉的规范版本：`spec/` 子模块指向的提交。流式操作、Wasm 载体与远程 Provider 的插件侧尚未提供。细节见[文档页](https://framework.docs.xihanfun.com/sdks/typescript)。
 
 ## 生态
 
