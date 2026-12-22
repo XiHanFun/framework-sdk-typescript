@@ -40,6 +40,7 @@ framework-sdk-typescript 是 XiHan Framework 的 TypeScript SDK，[XiHan Spec](h
 ├─ .github/workflows/release.yml          # 发布：推送 v* 标签触发，核对后发布到 npm
 ├─ scripts/release-check.sh               # 发版核对：打标签之前与 release.yml 的 guard 都跑它
 ├─ scripts/pack-check.ts                  # 发布内容核对（pnpm check:pack）：CI 与 release.yml 在构建之后跑它
+├─ scripts/test.ts                        # 测试运行器（pnpm test）：本机一次只跑一个测试文件
 ├─ spec/                                  # 规范（XiHanFun/framework-spec 的 submodule）：RFC、术语表、清单 Schema、插件协议、一致性档表、向量与黑盒运行器
 ├─ src/
 │  ├─ primitives/                         # xihan-framework/primitives（RFC-0001、RFC-0010）
@@ -73,11 +74,10 @@ framework-sdk-typescript 是 XiHan Framework 的 TypeScript SDK，[XiHan Spec](h
 | 构建 | `pnpm build` |
 | 构建与类型检查（含测试、示例与脚本） | `pnpm typecheck` |
 | 核对发布内容（先构建） | `pnpm check:pack` |
-| 测试 | `pnpm test` |
-| 只跑一个测试文件 | `node --conditions=xihan-source --test test/<名>.test.ts` |
+| 测试（一次一个测试文件，没有全量入口） | `pnpm test <名>`，如 `pnpm test manifest`（`--list` 列出名字，`-- --test-name-pattern=<用例名>` 只跑几个用例） |
 | 生成协议代码 | `pnpm generate` |
 | 核对生成物 | `pnpm generate` 后 `git status --porcelain -- src/plugin/gen` 必须为空 |
-| 全部门禁 | `pnpm install --frozen-lockfile && pnpm check && pnpm typecheck && pnpm check:pack && pnpm test`，再核对生成物 |
+| 全部门禁（受影响的测试通过后再跑；全部测试只由 CI 跑） | `pnpm install --frozen-lockfile && pnpm check && pnpm typecheck && pnpm check:pack`，再核对生成物 |
 | 黑盒运行器 | `cd spec/conformance && go run ./cmd/xihan-conformance plugin --dir <插件目录> --exclude echoes.crash --sample 'echoes.create={"text":"hi"}'` |
 | 发版核对 | `bash scripts/release-check.sh vX.Y.Z main`（打标签之前跑，联网取 `origin/main` 与规范的远端标签） |
 
@@ -109,6 +109,18 @@ framework-sdk-typescript 是 XiHan Framework 的 TypeScript SDK，[XiHan Spec](h
 - `src/plugin/gen` 是生成代码，不手改；改协议只能改规范的 `plugin.proto`，再 `pnpm generate`。
 
 ## 测试
+
+### 分开跑，禁止全量
+
+本机跑测试必须分开，一次只跑一个测试文件，跑完一个再跑下一个；绝对禁止全量单测，它会占满开发机。
+
+- 用 `pnpm test <名>`。不写名字或写几个名字，脚本直接拒绝；不改 `scripts/test.ts`，不手工设 `GITHUB_ACTIONS` 或直接 `node --test` 跑整个 `test/` 去绕开它。
+- 不用别的写法凑出全量：不写循环把所有测试文件依次跑完，不同时开几个测试命令。
+- 只跑改动影响到的：先跑被改的模块，动了 `primitives` 或公开面再逐个跑依赖它的模块；动了向量、规范指针跑 `conformance-vectors`，动了插件运行时跑 `plugin` 与 `plugin-conformance`。没跑的如实写明。
+- 先测试，后门禁：等受影响的测试跑完、结果出来并通过，再跑 `pnpm check`、`pnpm typecheck` 与 `pnpm check:pack`；测试运行时不同时跑它们，测试红了先修。
+- 中途停掉测试后，确认它起的子进程也退出了。全部测试都过一遍只由 CI 做。
+
+### 写法
 
 - 改哪个模块，就在 `test/<模块>.test.ts` 添加或更新测试；测试按包名自引用（`xihan-framework/<模块>`），经导出条件 `xihan-source` 直接加载源码，测到的是公开入口，不必先构建。只有回放内部规则的向量（如 `src/plugin/conversion.ts`、`deadline.ts`、`errors.ts`）才直接导入 `src/` 下的文件。
 - 规范有向量的行为用向量回放验证，新回放的向量文件加进 `test/conformance-vectors.test.ts` 的 `replayed`，并在行尾注释回放它的测试文件。
@@ -145,11 +157,12 @@ framework-sdk-typescript 是 XiHan Framework 的 TypeScript SDK，[XiHan Spec](h
 - 提交信息只写一行标题，不写正文。说明一句话讲这次改动的结果，不超过 40 个字（汉字、字母、数字、标点各算一个，末尾的 `（ADR-NNNN）` 不计）；不再用「：」「；」往下展开，不罗列文件、成员、取值与改前改后，不写测试数量与门禁结果，这些细节写进 文档页、ADR 或 PR 描述。细则见 `commit-msg` 技能。
 - 一项能力或一个修复一个提交；实现、测试、README 与规范指针属于同一闭环时放在同一提交。
 - 保留用户已有和无关改动；不 reset、checkout 或清理它们，只暂存自己的文件。
-- 提交前检查 `git diff --check` 与相关门禁（至少 `pnpm check`、`pnpm typecheck`、`pnpm test`）。
+- 提交前检查 `git diff --check` 与受影响的测试（`pnpm test <名>`，逐个跑，不跑全量），通过后再跑相关门禁（至少 `pnpm check`、`pnpm typecheck`）。
 - 不推送、不发布、不创建远程 PR，除非用户明确要求。
 
 ## 禁止事项
 
+- 不在本机跑全量单测，也不绕开测试入口的限制。
 - 不在本仓库先改公开契约，不发明规范没写的行为。
 - 不手改 `src/plugin/gen` 或 `dist`，不手改 `spec/` 子模块里的文件。
 - 不给核心五个模块加第三方运行时依赖，不在它们里引用 Node 专有模块（`xihan-framework/manifest/node` 与 `xihan-framework/plugin` 除外）。

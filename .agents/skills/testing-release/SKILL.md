@@ -9,20 +9,20 @@ description: 运行或排查 TypeScript SDK 的门禁、测试、向量覆盖、
 
 ## 标准验证
 
-在仓库根执行，与 CI 同序：
+在仓库根执行，先跑受影响的测试，结果出来并通过后再跑后面的门禁：
 
 ```bash
 git submodule update --init spec
 pnpm install --frozen-lockfile
+pnpm test <名>        # 受影响的测试文件，一次一个；--list 列出名字
 pnpm check
 pnpm typecheck
 pnpm check:pack
-pnpm test
 pnpm generate
 git status --porcelain -- src/plugin/gen   # 必须没有输出
 ```
 
-- 先跑受影响的测试文件（`node --conditions=xihan-source --test test/<名>.test.ts`），再跑全部。
+- 只跑受影响的测试文件，跑完一个再跑下一个；绝对禁止全量单测，全部测试只由 CI 跑（`pnpm test --all` 只有在 GitHub Actions 里才收，见 `AGENTS.md`「分开跑，禁止全量」）。
 - 测试用 Node 内置的 `node:test`，不改用 vitest 或 jest；测试按包名自引用、经 `xihan-source` 条件加载源码，不必先构建。
 - 插件一致性测试要 Go；缺 Go 时它失败，确实要跳过时设 `XIHAN_CONFORMANCE_REQUIRED=0`，并在结果里写明没跑。插件运行时的改动不能带着这个跳过交付，要在有 Go 的环境或 CI 上跑完。
 - 不删测试、不放宽 Biome 或 tsconfig、不加忽略注释制造通过。

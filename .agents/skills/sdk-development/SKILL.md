@@ -31,7 +31,7 @@ git -C spec log -1 --oneline
 ## 完成条件
 
 1. 行为与规范和 .NET 一致；相关向量都被回放，新回放的向量文件加进 `test/conformance-vectors.test.ts` 的 `replayed`。
-2. `pnpm check`、`pnpm typecheck`、`pnpm test` 通过。
+2. 受影响的测试逐个 `pnpm test <名>` 通过（绝对禁止全量单测，见 `AGENTS.md`「分开跑，禁止全量」），之后 `pnpm check`、`pnpm typecheck` 通过。
 3. 公开导出经 `src/<模块>/index.ts`，带中文 TSDoc；只给内部用的标 `@internal`，不进入口。
 4. 公开 API 或可观察行为变化时，同步 `../XiHan.Framework/docs/sdks/typescript.md` 的相应章节与「破坏性改动与迁移」；README 只在概览、安装或最小示例受影响时改，两份同步。
 5. 一项能力或一个修复一个提交：`<type>(<scope>): <中文说明>`，scope 用模块名。
