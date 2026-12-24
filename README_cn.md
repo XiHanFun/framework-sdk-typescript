@@ -2,7 +2,7 @@
 
 <h1>XiHan Framework SDK for TypeScript</h1>
 
-<h3>与 .NET 宿主相同的原语、清单与管道，由同一套一致性向量验证</h3>
+<h3>用 TypeScript 开发进程外插件，接入 .NET 宿主运行</h3>
 
 <p>
   <a href="https://github.com/XiHanFun/framework-sdk-typescript/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/XiHanFun/framework-sdk-typescript/ci.yml?branch=main&style=flat-square&label=CI" /></a>
@@ -22,7 +22,7 @@
 
 </div>
 
-[XiHan Spec](https://github.com/XiHanFun/framework-spec) 的 TypeScript 实现：原语层、清单、调用上下文、管道、操作契约与进程外插件运行时；参考实现是 .NET（[XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)）。规范以 submodule 放在 `spec/`，一致性由规范仓库的向量验证。
+XiHan 框架的 TypeScript SDK，按 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 实现。包含基础构件、清单、调用上下文、11 段执行管道、操作契约和插件运行时，单个 ESM 包，核心模块零第三方依赖，插件运行时支持 Node。参考实现是 .NET（[XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)）。与 .NET 版共用同一套符合性向量，保证行为一致；规范以 submodule 放在 `spec/`，由规范仓库的向量验证。
 
 ## 模块
 

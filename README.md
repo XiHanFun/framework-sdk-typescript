@@ -2,7 +2,7 @@
 
 <h1>XiHan Framework SDK for TypeScript</h1>
 
-<h3>The same primitives, manifests and pipeline as the .NET host, verified by shared conformance vectors</h3>
+<h3>Write out-of-process plugins in TypeScript and plug them into a .NET host</h3>
 
 <p>
   <a href="https://github.com/XiHanFun/framework-sdk-typescript/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/XiHanFun/framework-sdk-typescript/ci.yml?branch=main&style=flat-square&label=CI" /></a>
@@ -22,7 +22,7 @@
 
 </div>
 
-The TypeScript implementation of [XiHan Spec](https://github.com/XiHanFun/framework-spec): the primitives layer, manifests, the invocation context, the pipeline, operation contracts and the out-of-process plugin runtime; the reference implementation is .NET ([XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)). The spec is included as a submodule in `spec/`, and conformance is verified against the spec repository's vectors.
+The TypeScript SDK for XiHan Framework, implementing [XiHan Spec](https://github.com/XiHanFun/framework-spec). It includes primitives, manifests, the invocation context, the 11-stage pipeline, operation contracts and the plugin runtime (Node), in a single ESM package with dependency-free core modules. The reference implementation is .NET ([XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)). It shares the .NET implementation's conformance vectors; the spec is included as a submodule in `spec/`, and conformance is verified against the spec repository's vectors.
 
 ## Modules
 

@@ -1,7 +1,7 @@
 {
   "name": "xihan-framework",
   "version": "1.0.0",
-  "description": "XiHan Framework 的 TypeScript SDK：原语、清单、调用上下文、管道、操作契约与进程外插件运行时",
+  "description": "The TypeScript SDK for XiHan Framework: write out-of-process plugins in TypeScript and plug them into a .NET host. Includes primitives, manifests, invocation context, the 11-stage pipeline, operation contracts and the plugin runtime (Node). A single ESM package, dependency-free core modules. Shares the .NET implementation's conformance vectors.",
   "license": "MIT",
   "type": "module",
   "repository": {
