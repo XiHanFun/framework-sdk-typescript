@@ -90,8 +90,10 @@ test('截止时间到点中止并翻译为 KERNEL_TIMEOUT_001', async () => {
   assert.equal(error?.messageKey, InvocationMessageKey.DeadlineExceeded);
   assert.equal(error?.kind, 'TIMEOUT');
   assert.equal((context.signal.reason as DOMException).name, 'TimeoutError', 'the raw abort reason is still available');
-  assert.ok(context.isExpired(Date.now()));
-  assert.equal(context.remainingTime(Date.now() + 1000), 0);
+  // 截止信号按单调时钟触发，可能比墙上时钟先到，所以按截止时刻本身断言，不取 Date.now()
+  const deadline = context.deadline;
+  assert.ok(deadline !== undefined && context.isExpired(deadline) && !context.isExpired(deadline - 1));
+  assert.equal(context.remainingTime(deadline + 1000), 0);
   assert.equal(InvocationContext.create().remainingTime(Date.now()), undefined);
   assert.ok(!InvocationContext.create().isExpired(Date.now()));
 });
