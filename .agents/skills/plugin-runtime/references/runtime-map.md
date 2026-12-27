@@ -25,7 +25,7 @@
 
 ## 示例插件
 
-`examples/echo`：`echo.ts` 定义四个操作（含故意崩溃、运行器排除的 `echoes.crash`）、一个订阅、健康项 `echo`、配置节与宿主回调（`echoes.relay` 经 `Host.Invoke`）；`main.ts` 是入口；`xihan.manifest.json` 是清单，`entry` 由测试按平台改写；`localization/` 是作者自己的目录。改运行时的可观察行为时先确认 echo 仍覆盖运行器的全部用例。
+`examples/echo`：`echo.ts` 定义四个操作（含故意崩溃、黑盒核对时排除的 `echoes.crash`）、一个订阅、健康项 `echo`、配置节与宿主回调（`echoes.relay` 经 `Host.Invoke`）；`main.ts` 是入口；`xihan.manifest.json` 是清单，`entry` 由测试按平台改写；`localization/` 是作者自己的目录。改运行时的可观察行为时先确认 echo 仍覆盖黑盒核对的全部用例。
 
 ## 排查
 

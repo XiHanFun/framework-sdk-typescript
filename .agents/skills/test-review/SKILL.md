@@ -17,7 +17,7 @@ description: 静态审查 TypeScript SDK 的测试是否有效、重复、锁定
 - 向量回放要直接读 `spec/conformance/vectors/` 并逐条核对，回放的文件登记在 `test/conformance-vectors.test.ts` 的 `replayed`；不允许挑部分用例。
 - 测试经 `xihan-framework/<模块>` 自引用公开入口；直接导入 `src/` 文件的只限回放内部规则的向量（如插件的 `conversion.ts`、`deadline.ts`、`errors.ts`），其余改走公开入口。
 - 与时间有关的用例要确定地造出先后（替换 `Date.now`、受控的信号），不靠 sleep；截止与取消的归因要覆盖信号先到、时钟先到两种情形。
-- 插件测试区分本进程里的运行时测试（`test/plugin.test.ts`）与黑盒运行器（`test/plugin-conformance.test.ts`）；缺 Go 不能静默跳过，只有 `XIHAN_CONFORMANCE_REQUIRED=0` 才跳过。
+- 插件测试区分本进程里的运行时测试（`test/plugin.test.ts`）与黑盒核对（`test/plugin-conformance.test.ts`）；缺 .NET 不能静默跳过，只有 `XIHAN_CONFORMANCE_REQUIRED=0` 才跳过。
 - 平台相关的用例（命名管道、Unix 域套接字、启动脚本）要在 Windows 与 Linux 上都有意义，不能只在一个平台上断言为真。
 - 测试名用中文，断言消息用英文。
 

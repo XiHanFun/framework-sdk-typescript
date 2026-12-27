@@ -4,7 +4,7 @@
 
 ## 仓库概览
 
-framework-sdk-typescript 是 XiHan Framework 的 TypeScript SDK，[XiHan Spec](https://github.com/XiHanFun/framework-spec) 的一个实现：原语层、清单、调用上下文、管道、操作契约与进程外插件运行时。它是后端 SDK，不要写成面向 XiHan.UI 或 MCP。参考实现是 .NET（XiHan.Framework），规范写死的行为与它一致，由规范仓库的一致性向量与黑盒运行器验证。整个 SDK 是一个不带作用域的 npm 包 `xihan-framework`，单包、按子路径导入（`xihan-framework/operation`、`xihan-framework/plugin`），没有根入口，全部是 ESM；核心五个模块运行时零第三方依赖，插件运行时 `xihan-framework/plugin` 只用于 Node，用 ts-proto 生成的协议代码与 `@grpc/grpc-js`，`@grpc/grpc-js` 与 `@bufbuild/protobuf` 是可选的 peerDependencies。
+framework-sdk-typescript 是 XiHan Framework 的 TypeScript SDK，[XiHan Spec](https://github.com/XiHanFun/framework-spec) 的一个实现：原语层、清单、调用上下文、管道、操作契约与进程外插件运行时。它是后端 SDK，不要写成面向 XiHan.UI 或 MCP。参考实现是 .NET（XiHan.Framework），规范写死的行为与它一致，由规范仓库的一致性向量与黑盒核对（`xihan plugin verify`）验证。整个 SDK 是一个不带作用域的 npm 包 `xihan-framework`，单包、按子路径导入（`xihan-framework/operation`、`xihan-framework/plugin`），没有根入口，全部是 ESM；核心五个模块运行时零第三方依赖，插件运行时 `xihan-framework/plugin` 只用于 Node，用 ts-proto 生成的协议代码与 `@grpc/grpc-js`，`@grpc/grpc-js` 与 `@bufbuild/protobuf` 是可选的 peerDependencies。
 
 ### 技术栈
 
@@ -17,16 +17,16 @@ framework-sdk-typescript 是 XiHan Framework 的 TypeScript SDK，[XiHan Spec](h
 | Biome | 以 `devDependencies` 为准 | 格式与静态检查 |
 | buf + ts-proto | 以 `devDependencies` 为准 | 从 `spec/plugin/plugin.proto` 生成 `src/plugin/gen` |
 | @grpc/grpc-js + @bufbuild/protobuf | 可选 peerDependencies，开发依赖锁定版本 | 插件运行时的 gRPC 与 protobuf 编解码 |
-| Go | 以 `spec/conformance/go.mod` 为准 | 运行规范的黑盒运行器 `xihan-conformance` |
+| .NET SDK | 10.0 以上 | 运行黑盒核对的命令 `xihan plugin verify`（NuGet 上的 .NET 工具 `XiHan.Framework.Cli`，版本钉在 `.config/dotnet-tools.json`） |
 
 ## 开始前必须做
 
-1. 按任务读取对应技能：原语、清单、调用上下文、管道、操作契约的设计与实现读取 `.agents/skills/sdk-development/SKILL.md`；进程外插件运行时、协议代码生成与黑盒运行器读取 `.agents/skills/plugin-runtime/SKILL.md`；门禁、测试与打包验证读取 `.agents/skills/testing-release/SKILL.md`；版本与 npm 发布读取 `.agents/skills/version-release/SKILL.md`；整理破坏性改动读取 `.agents/skills/changelog-collect/SKILL.md`；生成提交信息读取 `.agents/skills/commit-msg/SKILL.md`；准备 PR 读取 `.agents/skills/create-pr/SKILL.md`；回复 Issue 读取 `.agents/skills/issue-reply/SKILL.md`；审查测试读取 `.agents/skills/test-review/SKILL.md`。
+1. 按任务读取对应技能：原语、清单、调用上下文、管道、操作契约的设计与实现读取 `.agents/skills/sdk-development/SKILL.md`；进程外插件运行时、协议代码生成与黑盒核对读取 `.agents/skills/plugin-runtime/SKILL.md`；门禁、测试与打包验证读取 `.agents/skills/testing-release/SKILL.md`；版本与 npm 发布读取 `.agents/skills/version-release/SKILL.md`；整理破坏性改动读取 `.agents/skills/changelog-collect/SKILL.md`；生成提交信息读取 `.agents/skills/commit-msg/SKILL.md`；准备 PR 读取 `.agents/skills/create-pr/SKILL.md`；回复 Issue 读取 `.agents/skills/issue-reply/SKILL.md`；审查测试读取 `.agents/skills/test-review/SKILL.md`。
 2. 同时涉及多个职责时加载对应多个技能，不要一次读取无关资料。
 3. 检查当前分支、`git status` 和最近提交；保留用户已有改动。`spec/` 是 submodule，先看 `git -C spec log -1 --oneline` 确认钉的规范提交。
 4. 读相关规范章节，只读与任务相关的部分：原语 `spec/rfcs/0001-primitives.md`、清单 `spec/rfcs/0002-manifest.md` 与 `spec/manifest/manifest.schema.json`、调用上下文 `spec/rfcs/0003-invocation-context.md`、管道 `spec/rfcs/0004-pipeline-stages.md`、消息与模板 `spec/rfcs/0010-localization.md`、操作 `spec/rfcs/0011-operations.md`、插件 `spec/rfcs/0017-plugin-protocol.md` 与 `spec/plugin/handshake.md`、`lifecycle.md`、`invocation.md`、`plugin.proto`，版本与一致性档 `spec/rfcs/0024-versions-and-profiles.md` 与 `spec/conformance/profiles.json`，登记表 `spec/conventions/`，向量 `spec/conformance/vectors/`。
 5. 阅读目标模块 `src/<模块>/`（入口 `index.ts`）、相邻实现与 `test/<模块>.test.ts`。
-6. 先找已有实现：查已有的函数、类型、内部工具与测试，不重复建设；规范的 Go 规则实现 `spec/conformance/rules/` 可以对照。
+6. 先找已有实现：查已有的函数、类型、内部工具与测试，不重复建设。
 
 ## 目录结构
 
@@ -41,7 +41,8 @@ framework-sdk-typescript 是 XiHan Framework 的 TypeScript SDK，[XiHan Spec](h
 ├─ scripts/release-check.sh               # 发版核对：打标签之前与 release.yml 的 guard 都跑它
 ├─ scripts/pack-check.ts                  # 发布内容核对（pnpm check:pack）：CI 与 release.yml 在构建之后跑它
 ├─ scripts/test.ts                        # 测试运行器（pnpm test）：本机一次只跑一个测试文件
-├─ spec/                                  # 规范（XiHanFun/framework-spec 的 submodule）：RFC、术语表、清单 Schema、插件协议、一致性档表、向量与黑盒运行器
+├─ spec/                                  # 规范（XiHanFun/framework-spec 的 submodule）：RFC、术语表、清单 Schema、插件协议、一致性档表与向量
+├─ .config/dotnet-tools.json              # 黑盒核对用的 .NET 工具与版本
 ├─ src/
 │  ├─ primitives/                         # xihan-framework/primitives（RFC-0001、RFC-0010）
 │  ├─ manifest/                           # xihan-framework/manifest；node.ts 是 xihan-framework/manifest/node
@@ -50,7 +51,7 @@ framework-sdk-typescript 是 XiHan Framework 的 TypeScript SDK，[XiHan Spec](h
 │  ├─ operation/                          # xihan-framework/operation（RFC-0011）
 │  └─ plugin/                             # xihan-framework/plugin（RFC-0017）；gen/ 是生成并提交的协议代码
 ├─ test/                                  # node:test：每个模块一个文件，另有向量覆盖与插件一致性测试
-├─ examples/echo/                         # 示例插件，也是黑盒运行器的被测插件
+├─ examples/echo/                         # 示例插件，也是黑盒核对的被测插件
 ├─ biome.json                             # Biome 配置
 ├─ buf.gen.yaml                           # 协议代码生成配置
 ├─ tsconfig.base.json                     # 共用的编译选项
@@ -78,10 +79,10 @@ framework-sdk-typescript 是 XiHan Framework 的 TypeScript SDK，[XiHan Spec](h
 | 生成协议代码 | `pnpm generate` |
 | 核对生成物 | `pnpm generate` 后 `git status --porcelain -- src/plugin/gen` 必须为空 |
 | 全部门禁（受影响的测试通过后再跑；全部测试只由 CI 跑） | `pnpm install --frozen-lockfile && pnpm check && pnpm typecheck && pnpm check:pack`，再核对生成物 |
-| 黑盒运行器 | `cd spec/conformance && go run ./cmd/xihan-conformance plugin --dir <插件目录> --exclude echoes.crash --sample 'echoes.create={"text":"hi"}'` |
+| 黑盒核对 | 先 `dotnet tool restore`，再 `dotnet tool run xihan plugin verify --dir <插件目录> --exclude echoes.crash --sample 'echoes.create={"text":"hi"}'`；选项见 [xihan 命令](https://framework.docs.xihanfun.com/packages/cli) |
 | 发版核对 | `bash scripts/release-check.sh vX.Y.Z main`（打标签之前跑，联网取 `origin/main` 与规范的远端标签） |
 
-插件一致性测试需要 Go，没有 Go 时它失败；确实要跳过时设 `XIHAN_CONFORMANCE_REQUIRED=0`，并在结果里说明。运行器的 Go 依赖经 `GOPROXY` 下载。
+插件一致性测试需要 .NET SDK 并先 `dotnet tool restore`，没有 .NET 时它失败；确实要跳过时设 `XIHAN_CONFORMANCE_REQUIRED=0`，并在结果里说明。
 
 ## 规范与一致性
 
@@ -124,10 +125,10 @@ framework-sdk-typescript 是 XiHan Framework 的 TypeScript SDK，[XiHan Spec](h
 
 - 改哪个模块，就在 `test/<模块>.test.ts` 添加或更新测试；测试按包名自引用（`xihan-framework/<模块>`），经导出条件 `xihan-source` 直接加载源码，测到的是公开入口，不必先构建。只有回放内部规则的向量（如 `src/plugin/conversion.ts`、`deadline.ts`、`errors.ts`）才直接导入 `src/` 下的文件。
 - 规范有向量的行为用向量回放验证，新回放的向量文件加进 `test/conformance-vectors.test.ts` 的 `replayed`，并在行尾注释回放它的测试文件。
-- 插件运行时用黑盒运行器在 Windows 与 Linux 上跑全部用例：`test/plugin-conformance.test.ts` 把 `examples/echo` 放进临时目录、生成启动脚本、核对用例全集；本机跑当前平台，另一平台看 CI 矩阵。
+- 插件运行时的黑盒核对在 Windows 与 Linux 上跑全部用例：`test/plugin-conformance.test.ts` 把 `examples/echo` 放进临时目录、生成启动脚本、核对用例全集；本机跑当前平台，另一平台看 CI 矩阵。
 - 修缺陷先写能复现问题的测试，再改实现；与时间有关的缺陷要确定地造出先后（例如替换 `Date.now`），不靠长时间等待。
 - 优先验证公开可观察行为、错误码与消息键、取消与截止时间、边界与容量。
-- 不删测试、不放宽门禁、不把缺 Go 的跳过当作通过。
+- 不删测试、不放宽门禁、不把缺 .NET 的跳过当作通过。
 
 ## 文档
 

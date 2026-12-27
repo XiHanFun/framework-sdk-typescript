@@ -11,7 +11,7 @@ description: 根据 TypeScript SDK 当前暂存区生成一行提交信息时使
 
 格式：`<type>(<scope>): <中文说明>`。type 使用 `feat`、`fix`、`refactor`、`perf`、`docs`、`style`、`test`、`build`、`ci`、`chore`、`revert`。
 
-scope 用本仓库的模块名：`primitives`、`manifest`、`invocation`、`pipeline`、`operation`、`plugin`、`conformance`（向量覆盖与黑盒运行器的测试），或 `spec`（只升规范指针）、`docs`、`build`、`ci`。跨多个模块的同一修复取最主要的模块，不逐个罗列。
+scope 用本仓库的模块名：`primitives`、`manifest`、`invocation`、`pipeline`、`operation`、`plugin`、`conformance`（向量覆盖与黑盒核对的测试），或 `spec`（只升规范指针）、`docs`、`build`、`ci`。跨多个模块的同一修复取最主要的模块，不逐个罗列。
 
 说明写使用者能看到的结果；对齐规范的改动末尾注 ADR。只升规范指针的写 `build(spec): 规范指针升到 <短哈希>（ADR-NNNN）`，与实现同一提交时不另写指针哈希。删除、改名或改变公开导出、错误码、消息键与线上编码时使用 `!`。
 

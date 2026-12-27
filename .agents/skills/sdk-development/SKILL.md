@@ -15,7 +15,7 @@ git log -5 --oneline
 git -C spec log -1 --oneline
 ```
 
-按顺序读：相关 RFC（`spec/rfcs/`）→ `spec/conventions/` 的登记表 → 对应向量（`spec/conformance/vectors/`）与 Go 规则实现（`spec/conformance/rules/`）→ 目标模块 `src/<模块>/` 与 `test/<模块>.test.ts`。只读与任务相关的部分；涉及取舍的背景在 XiHan.Framework 的 `plans/adr/`（规范里的「ADR-NNNN」）。
+按顺序读：相关 RFC（`spec/rfcs/`）→ `spec/conventions/` 的登记表 → 对应向量（`spec/conformance/vectors/`）→ 目标模块 `src/<模块>/` 与 `test/<模块>.test.ts`。只读与任务相关的部分；涉及取舍的背景在 XiHan.Framework 的 `plans/adr/`（规范里的「ADR-NNNN」）。
 
 ## 与 .NET 一致的做法
 

@@ -102,7 +102,7 @@ The documentation site is in Chinese.
 | [TypeScript SDK](https://framework.docs.xihanfun.com/sdks/typescript) | Modules, examples, writing a plugin, behavior shared with the host, language mapping, design, conformance, breaking changes and migration |
 | [Out-of-process plugins](https://framework.docs.xihanfun.com/plugins/out-of-process) | The plugin protocol `xihan.plugin.v1` and how the .NET host runs plugins |
 | [Specification and languages](https://framework.docs.xihanfun.com/appendix/spec) | How the spec is organized, conformance profiles and the language SDKs |
-| [XiHan Spec](https://github.com/XiHanFun/framework-spec) | RFCs, vocabulary, protocol mappings, conformance vectors and the black-box runner |
+| [XiHan Spec](https://github.com/XiHanFun/framework-spec) | RFCs, vocabulary, protocol mappings and conformance vectors |
 
 ## Status
 

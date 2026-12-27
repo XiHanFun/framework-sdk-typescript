@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 import { ManifestFileName, readManifest, writeManifest } from 'xihan-framework/manifest';
 
-/** 运行器 `--json` 输出的一项（spec/conformance/README.md） */
+/** `--json` 输出的一项 */
 interface CaseResult {
   readonly case: string;
   readonly passed: boolean;
@@ -18,7 +18,7 @@ interface CaseResult {
   readonly durationMs: number;
 }
 
-/** 黑盒运行器的全部用例 */
+/** 黑盒核对的全部用例（spec/conformance/README.md） */
 const allCases = [
   'handshake',
   'refusal',
@@ -37,7 +37,7 @@ const allCases = [
   'stdin',
 ];
 
-const conformanceDirectory = fileURLToPath(new URL('../spec/conformance', import.meta.url));
+const repositoryDirectory = fileURLToPath(new URL('..', import.meta.url));
 const exampleDirectory = fileURLToPath(new URL('../examples/echo', import.meta.url));
 
 /** 运行一个命令，收集输出；超时即终止 */
@@ -48,7 +48,9 @@ function run(
   timeout: number,
 ): Promise<{ code: number | null; stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'], timeout });
+    // 第一次运行 dotnet 会在 stdout 上打欢迎语，混进 JSON
+    const env = { ...process.env, DOTNET_NOLOGO: '1' };
+    const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'], timeout });
     let stdout = '';
     let stderr = '';
     child.stdout.setEncoding('utf8').on('data', (text: string) => {
@@ -88,30 +90,32 @@ async function preparePlugin(directory: string): Promise<void> {
   }
 }
 
-test('echo 插件通过规范黑盒运行器的全部用例（spec/conformance：xihan-conformance plugin）', {
+test('echo 插件通过黑盒核对的全部用例（xihan plugin verify）', {
   timeout: 600_000,
 }, async (t) => {
-  const go = spawnSync('go', ['version'], { encoding: 'utf8' });
-  if (go.error !== undefined || go.status !== 0) {
-    // 缺 Go 默认失败，否则门禁会静默变绿；确实要跳过时显式设 XIHAN_CONFORMANCE_REQUIRED=0
+  const dotnet = spawnSync('dotnet', ['--version'], { encoding: 'utf8' });
+  if (dotnet.error !== undefined || dotnet.status !== 0) {
+    // 缺 .NET 默认失败，否则门禁会静默变绿；确实要跳过时显式设 XIHAN_CONFORMANCE_REQUIRED=0
     if (process.env.XIHAN_CONFORMANCE_REQUIRED === '0') {
-      t.skip('go is not on PATH and XIHAN_CONFORMANCE_REQUIRED=0: the black-box runner of the spec runs with Go');
+      t.skip("dotnet is not on PATH and XIHAN_CONFORMANCE_REQUIRED=0: 'xihan plugin verify' is a .NET tool");
       return;
     }
     assert.fail(
-      'go is not on PATH: the black-box runner of the spec runs with Go; install Go (https://go.dev/dl/) or set XIHAN_CONFORMANCE_REQUIRED=0 to skip this test',
+      "dotnet is not on PATH: 'xihan plugin verify' is a .NET tool; install the .NET SDK and run 'dotnet tool restore', or set XIHAN_CONFORMANCE_REQUIRED=0 to skip this test",
     );
   }
   const directory = await mkdtemp(join(tmpdir(), 'xihan-echo-ts-'));
   try {
     await preparePlugin(directory);
-    // 运行器从规范子模块运行，版本与锁定的规范一致
+    // 命令是 NuGet 上的 .NET 工具，版本钉在 .config/dotnet-tools.json，先执行一次 dotnet tool restore
     const { code, stdout, stderr } = await run(
-      'go',
+      'dotnet',
       [
+        'tool',
         'run',
-        './cmd/xihan-conformance',
+        'xihan',
         'plugin',
+        'verify',
         '--dir',
         directory,
         '--json',
@@ -125,14 +129,14 @@ test('echo 插件通过规范黑盒运行器的全部用例（spec/conformance�
         '--envelopes',
         'events.list',
       ],
-      conformanceDirectory,
+      repositoryDirectory,
       540_000,
     );
     let results: CaseResult[];
     try {
       results = JSON.parse(stdout) as CaseResult[];
     } catch {
-      assert.fail(`the runner did not print JSON (exit ${code}):\n${stdout}\n${stderr}`);
+      assert.fail(`the command did not print JSON (exit ${code}):\n${stdout}\n${stderr}`);
     }
     for (const result of results) {
       t.diagnostic(`${result.case}: ${result.passed ? 'passed' : 'failed'} in ${result.durationMs}ms`);

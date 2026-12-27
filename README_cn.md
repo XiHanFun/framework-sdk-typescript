@@ -100,7 +100,7 @@ const wire = Result.write(typed);
 | [TypeScript SDK](https://framework.docs.xihanfun.com/sdks/typescript) | 模块、示例、写一个插件、与宿主共用的行为、语言映射、设计取舍、一致性、破坏性改动与迁移 |
 | [进程外插件](https://framework.docs.xihanfun.com/plugins/out-of-process) | 插件协议 `xihan.plugin.v1` 与 .NET 宿主怎样运行插件 |
 | [规范与多语言](https://framework.docs.xihanfun.com/appendix/spec) | 规范怎样组织、一致性档与各语言 SDK |
-| [XiHan Spec](https://github.com/XiHanFun/framework-spec) | RFC、术语表、协议映射、一致性向量与黑盒运行器 |
+| [XiHan Spec](https://github.com/XiHanFun/framework-spec) | RFC、术语表、协议映射与一致性向量 |
 
 ## 状态
 

@@ -1,7 +1,7 @@
 name: CI
 
 # TypeScript SDK 的门禁：格式与静态检查、构建与类型检查、发布内容核对、全部测试（含读取规范子模块里的一致性向量，
-# 以及用规范的黑盒运行器跑示例插件 echo）、插件协议的生成代码与 spec/plugin/plugin.proto 一致。
+# 以及用 xihan plugin verify 核对示例插件 echo）、插件协议的生成代码与 spec/plugin/plugin.proto 一致。
 on:
   push:
     branches: [main, dev]
@@ -44,12 +44,14 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: pnpm
 
-      - name: 安装 Go
-        # 黑盒运行器从规范子模块运行（go run ./cmd/xihan-conformance），Go 版本取它的 go.mod；没有 Go 时一致性测试失败
-        uses: actions/setup-go@v6
+      - name: 安装 .NET SDK
+        uses: actions/setup-dotnet@v5
         with:
-          go-version-file: spec/conformance/go.mod
-          cache-dependency-path: spec/conformance/go.sum
+          dotnet-version: 10.0.x
+
+      # 黑盒核对用的命令 xihan plugin verify 是 NuGet 上的 .NET 工具，版本钉在 .config/dotnet-tools.json；没有它时一致性测试失败
+      - name: 还原 xihan 命令
+        run: dotnet tool restore
 
       - name: 安装依赖
         run: pnpm install --frozen-lockfile

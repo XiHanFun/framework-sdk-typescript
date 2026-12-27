@@ -1,6 +1,6 @@
 ---
 name: xihan-sdk-typescript-testing-release
-description: 运行或排查 TypeScript SDK 的门禁、测试、向量覆盖、生成物核对与发布前的包内容核对时使用，适用于 pnpm 脚本、node:test、Biome、tsc、CI 矩阵和黑盒运行器；不负责实现普通功能，版本与 npm 发布见 version-release。
+description: 运行或排查 TypeScript SDK 的门禁、测试、向量覆盖、生成物核对与发布前的包内容核对时使用，适用于 pnpm 脚本、node:test、Biome、tsc、CI 矩阵和黑盒核对；不负责实现普通功能，版本与 npm 发布见 version-release。
 ---
 
 # TypeScript SDK 测试与验证
@@ -24,7 +24,7 @@ git status --porcelain -- src/plugin/gen   # 必须没有输出
 
 - 只跑受影响的测试文件，跑完一个再跑下一个；绝对禁止全量单测，全部测试只由 CI 跑（`pnpm test --all` 只有在 GitHub Actions 里才收，见 `AGENTS.md`「分开跑，禁止全量」）。
 - 测试用 Node 内置的 `node:test`，不改用 vitest 或 jest；测试按包名自引用、经 `xihan-source` 条件加载源码，不必先构建。
-- 插件一致性测试要 Go；缺 Go 时它失败，确实要跳过时设 `XIHAN_CONFORMANCE_REQUIRED=0`，并在结果里写明没跑。插件运行时的改动不能带着这个跳过交付，要在有 Go 的环境或 CI 上跑完。
+- 插件一致性测试要 .NET SDK 并先 `dotnet tool restore`；缺 .NET 时它失败，确实要跳过时设 `XIHAN_CONFORMANCE_REQUIRED=0`，并在结果里写明没跑。插件运行时的改动不能带着这个跳过交付，要在有 .NET 的环境或 CI 上跑完。
 - 不删测试、不放宽 Biome 或 tsconfig、不加忽略注释制造通过。
 
 ## 打包
@@ -33,6 +33,6 @@ git status --porcelain -- src/plugin/gen   # 必须没有输出
 
 ## 本机没有工具链时
 
-Node 与 pnpm 是必需的（pnpm 版本取 `packageManager`）。没有 Go 只影响插件一致性测试，按上面的方式说明；其余门禁照跑。不改 CI 来迁就本机。
+Node 与 pnpm 是必需的（pnpm 版本取 `packageManager`）。没有 .NET 只影响插件一致性测试，按上面的方式说明；其余门禁照跑。不改 CI 来迁就本机。
 
 验证失败时保留输出作为证据，先查原因再改；发布前的步骤见 version-release。

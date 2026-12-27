@@ -11,7 +11,7 @@
 | 测试（全部测试只在 CI 跑） | `pnpm test --all`（`node scripts/test.ts --all`） | `test/` | 本机用 `pnpm test <名>` 只跑失败的文件定位 |
 | 核对插件协议的生成代码（只在 Ubuntu） | `pnpm generate` 后 `git status --porcelain -- src/plugin/gen` 为空 | `buf.gen.yaml` | `.proto` 改了却没重新生成：`pnpm generate` 并提交生成物 |
 
-CI 矩阵：`ubuntu-latest` 与 `windows-latest`，Node 24，外加 `ubuntu-latest` 上的 Node 22（`engines` 的下限）；pnpm 取 `packageManager`；Go 取 `spec/conformance/go.mod`；检出带 submodule。触发：推送到 `main` 或 `dev`、指向它们的 PR、手动 `workflow_dispatch`；同一引用的新运行取消旧运行。
+CI 矩阵：`ubuntu-latest` 与 `windows-latest`，Node 24，外加 `ubuntu-latest` 上的 Node 22（`engines` 的下限）；pnpm 取 `packageManager`；装 .NET SDK 并 `dotnet tool restore`；检出带 submodule。触发：推送到 `main` 或 `dev`、指向它们的 PR、手动 `workflow_dispatch`；同一引用的新运行取消旧运行。
 
 ## 测试文件
 
@@ -23,7 +23,7 @@ CI 矩阵：`ubuntu-latest` 与 `windows-latest`，Node 24，外加 `ubuntu-late
 | `test/pipeline.test.ts` | 管道的登记、排序与错误 |
 | `test/operation.test.ts` | 操作契约、登记表、调用器、载荷解码 |
 | `test/plugin.test.ts` | 插件运行时（在本进程里起插件）与 `vectors/plugin/` 的回放 |
-| `test/plugin-conformance.test.ts` | 示例插件 echo 交给规范的黑盒运行器，跑全部用例 |
+| `test/plugin-conformance.test.ts` | 示例插件 echo 交给 `xihan plugin verify`，跑全部用例 |
 | `test/conformance-vectors.test.ts` | 向量覆盖：认领的档要求的向量要么被回放、要么列为缺口 |
 
 ## 向量覆盖测试的维护
@@ -33,12 +33,12 @@ CI 矩阵：`ubuntu-latest` 与 `windows-latest`，Node 24，外加 `ubuntu-late
 - `gaps`：认领的档要求、却没有回放的向量 → 理由。README「状态」逐条写同样的缺口（RFC-0024「实现钉规范」第 3 条）。
 - 规范在认领的档里新增向量时这个测试失败：回放它，或列为缺口并写理由。
 
-## 黑盒运行器
+## 黑盒核对
 
 ```bash
-cd spec/conformance
-go run ./cmd/xihan-conformance plugin --dir <插件目录> --config '{"greeting":"hello"}' \
+dotnet tool restore
+dotnet tool run xihan plugin verify --dir <插件目录> --config '{"greeting":"hello"}' \
   --sample 'echoes.create={"text":"hi"}' --exclude echoes.crash --envelopes events.list
 ```
 
-`--json` 输出 JSON、`--quiet` 不转发插件的 stderr、`--envelopes <操作>` 指明回显处理器拿到的信封的操作（用例 `event-envelope`，没给即跳过）、`--case <名>` 只跑指定用例、`--timeout` 改每一步的截止时间。退出码 `0` 全部通过（含跳过）、`1` 有用例失败、`2` 参数或目录错误。运行器的 Go 依赖经 `GOPROXY` 下载。
+`--json` 输出 JSON、`--quiet` 不转发插件的 stderr、`--envelopes <操作>` 指明回显处理器拿到的信封的操作（用例 `event-envelope`，没给即跳过）、`--case <名>` 只跑指定用例、`--timeout` 改每一步的截止时间。退出码 `0` 全部通过（含跳过）、`1` 有用例失败、`2` 参数或目录错误。命令的版本钉在 `.config/dotnet-tools.json`。
